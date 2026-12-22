@@ -5,3 +5,5 @@ python-docx>=1.1.0
 python-dotenv>=1.0.0
 google-genai>=1.0.0
 gunicorn>=22.0.0
+psycopg[binary]
+boto3
