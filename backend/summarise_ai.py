@@ -1,11 +1,10 @@
-
 import os
 import re
 import time
-import requests
 from pathlib import Path
 from dotenv import load_dotenv
-
+from google import genai
+from google.genai import types
 
 # ==================================================
 # ENVIRONMENT CONFIGURATION
@@ -24,27 +23,13 @@ GEMINI_MODEL = os.getenv(
     "gemini-3.5-flash-lite"
 )
 
-GEMINI_URL = (
-    "https://generativelanguage.googleapis.com/v1beta/models/"
-    f"{GEMINI_MODEL}:generateContent"
-)
-
 GEMINI_TIMEOUT = 180
 GEMINI_RETRIES = 2
 GEMINI_CHUNK_OUTPUT = 1800
 GEMINI_FINAL_OUTPUT = 6000
 
-OLLAMA_MODEL = os.getenv(
-    "OLLAMA_MODEL",
-    "qwen2.5:3b"
-)
-
-OLLAMA_URL = "http://127.0.0.1:11434/api/chat"
-
-OLLAMA_CONTEXT_SIZE = 8192
-OLLAMA_CHUNK_CHARACTERS = 12000
-OLLAMA_CHUNK_OUTPUT = 1800
-OLLAMA_FINAL_OUTPUT = 4000
+# Character limits for chunking (kept from original design)
+CHUNK_CHARACTERS = 12000
 
 
 # ==================================================
@@ -155,56 +140,40 @@ the entire response.
 
 
 # ==================================================
-# TEXT CHUNKING
+# TEXT CHUNKING (preserved)
 # ==================================================
 
 def split_document_into_chunks(
     document_text,
-    max_characters=OLLAMA_CHUNK_CHARACTERS
+    max_characters=CHUNK_CHARACTERS
 ):
-
     paragraphs = document_text.splitlines()
 
     chunks = []
     current_chunk = ""
 
     for paragraph in paragraphs:
-
         paragraph = paragraph.strip()
 
         if not paragraph:
             continue
 
         if len(paragraph) > max_characters:
-
             if current_chunk.strip():
                 chunks.append(current_chunk.strip())
                 current_chunk = ""
 
-            for index in range(
-                0,
-                len(paragraph),
-                max_characters
-            ):
-
-                chunks.append(
-                    paragraph[index:index + max_characters]
-                )
-
+            for index in range(0, len(paragraph), max_characters):
+                chunks.append(paragraph[index:index + max_characters])
             continue
 
         if len(current_chunk) + len(paragraph) + 2 <= max_characters:
-
             if current_chunk:
                 current_chunk += "\n\n"
-
             current_chunk += paragraph
-
         else:
-
             if current_chunk.strip():
                 chunks.append(current_chunk.strip())
-
             current_chunk = paragraph
 
     if current_chunk.strip():
@@ -214,11 +183,10 @@ def split_document_into_chunks(
 
 
 # ==================================================
-# OUTPUT CLEANING
+# OUTPUT CLEANING (preserved)
 # ==================================================
 
 def clean_summary_output(text):
-
     if not text:
         return ""
 
@@ -226,73 +194,44 @@ def clean_summary_output(text):
     text = text.replace("\r", "\n")
 
     # Remove Markdown heading symbols.
-    text = re.sub(
-        r"(?m)^\s*#{1,6}\s*",
-        "",
-        text
-    )
+    text = re.sub(r"(?m)^\s*#{1,6}\s*", "", text)
 
     # Remove bold markers.
     text = text.replace("**", "")
 
-    # Remove italic markers without removing multiplication
-    # symbols or other mathematical content.
-    text = re.sub(
-        r"(?<!\w)\*([^*\n]+)\*(?!\w)",
-        r"\1",
-        text
-    )
+    # Remove italic markers without removing multiplication symbols.
+    text = re.sub(r"(?<!\w)\*([^*\n]+)\*(?!\w)", r"\1", text)
 
     # Remove Markdown code formatting.
     text = text.replace("```", "")
     text = text.replace("`", "")
 
     # Remove Markdown horizontal separators.
-    text = re.sub(
-        r"(?m)^\s*[-_]{3,}\s*$",
-        "",
-        text
-    )
+    text = re.sub(r"(?m)^\s*[-_]{3,}\s*$", "", text)
 
     # Remove decorative bullet prefixes.
-    # Actual numbered steps are preserved.
-    text = re.sub(
-        r"(?m)^\s*[-*+]\s+",
-        "",
-        text
-    )
+    text = re.sub(r"(?m)^\s*[-*+]\s+", "", text)
 
     # Remove Markdown blockquote prefixes.
-    text = re.sub(
-        r"(?m)^\s*>\s?",
-        "",
-        text
-    )
+    text = re.sub(r"(?m)^\s*>\s?", "", text)
 
     # Remove unnecessary dollar signs around equations.
     text = text.replace("$$", "")
     text = text.replace("$", "")
 
     # Remove excessive blank lines.
-    text = re.sub(
-        r"\n{3,}",
-        "\n\n",
-        text
-    )
+    text = re.sub(r"\n{3,}", "\n\n", text)
 
     # Clean individual lines.
     lines = []
     previous_blank = False
 
     for line in text.split("\n"):
-
         line = line.strip()
 
         if not line:
-
             if lines and not previous_blank:
                 lines.append("")
-
             previous_blank = True
             continue
 
@@ -303,264 +242,68 @@ def clean_summary_output(text):
 
 
 # ==================================================
-# OLLAMA API
+# GEMINI CLIENT + API CALL
 # ==================================================
 
-def ask_ollama(
-    prompt,
-    max_output=OLLAMA_CHUNK_OUTPUT
-):
-
-    payload = {
-
-        "model": OLLAMA_MODEL,
-
-        "messages": [
-
-            {
-                "role": "system",
-                "content": SUMMARY_SYSTEM_PROMPT
-            },
-
-            {
-                "role": "user",
-                "content": prompt
-            }
-
-        ],
-
-        "stream": False,
-
-        "options": {
-
-            "num_ctx": OLLAMA_CONTEXT_SIZE,
-
-            "num_predict": max_output,
-
-            "temperature": 0.2
-
-        }
-
-    }
-
-    response = requests.post(
-        OLLAMA_URL,
-        json=payload,
-        timeout=600
-    )
-
-    response.raise_for_status()
-
-    result = response.json()
-
-    answer = (
-        result.get("message", {})
-        .get("content", "")
-        .strip()
-    )
-
-    if not answer:
-
-        raise RuntimeError(
-            "Ollama returned an empty summary."
-        )
-
-    return clean_summary_output(answer)
-
-
-# ==================================================
-# GEMINI API
-# ==================================================
-
-def ask_gemini(
-    prompt,
-    max_output=GEMINI_CHUNK_OUTPUT
-):
-
+def _get_client():
     if not GEMINI_API_KEY:
-
         raise RuntimeError(
             "Gemini API key not found. "
-            f"Add GEMINI_API_KEY to {ENV_FILE}"
+            f"Add GEMINI_API_KEY to the environment or to {ENV_FILE}"
         )
+    return genai.Client(api_key=GEMINI_API_KEY)
 
-    payload = {
 
-        "systemInstruction": {
-
-            "parts": [
-
-                {
-                    "text": SUMMARY_SYSTEM_PROMPT
-                }
-
-            ]
-
-        },
-
-        "contents": [
-
-            {
-
-                "role": "user",
-
-                "parts": [
-
-                    {
-                        "text": prompt
-                    }
-
-                ]
-
-            }
-
-        ],
-
-        "generationConfig": {
-
-            "temperature": 0.2,
-
-            "maxOutputTokens": max_output
-
-        }
-
-    }
-
-    retryable_statuses = {
-        429,
-        500,
-        502,
-        503,
-        504
-    }
+def ask_gemini(prompt, max_output=GEMINI_CHUNK_OUTPUT):
+    client = _get_client()
 
     for attempt in range(GEMINI_RETRIES + 1):
-
         try:
-
-            response = requests.post(
-
-                GEMINI_URL,
-
-                headers={
-
-                    "Content-Type": "application/json",
-
-                    "x-goog-api-key": GEMINI_API_KEY
-
-                },
-
-                json=payload,
-
-                timeout=GEMINI_TIMEOUT
-
+            response = client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=SUMMARY_SYSTEM_PROMPT,
+                    temperature=0.2,
+                    max_output_tokens=max_output,
+                ),
             )
 
-            if (
-                response.status_code in retryable_statuses
-                and attempt < GEMINI_RETRIES
-            ):
-
-                wait_seconds = 2 ** attempt
-
-                print(
-                    f"Gemini temporary error "
-                    f"{response.status_code}. "
-                    f"Retrying in {wait_seconds} seconds..."
-                )
-
-                time.sleep(wait_seconds)
-                continue
-
-            if not response.ok:
-
-                try:
-
-                    error_data = response.json()
-
-                    error_message = (
-                        error_data.get("error", {})
-                        .get("message", response.text)
-                    )
-
-                except ValueError:
-
-                    error_message = response.text
-
-                raise RuntimeError(
-                    f"Gemini API error "
-                    f"{response.status_code}: {error_message}"
-                )
-
-            result = response.json()
-
-            candidates = result.get(
-                "candidates",
-                []
-            )
-
-            if not candidates:
-
-                raise RuntimeError(
-                    "Gemini returned no response candidates."
-                )
-
-            candidate = candidates[0]
-
-            parts = (
-                candidate.get("content", {})
-                .get("parts", [])
-            )
-
-            answer = "\n".join(
-
-                part.get("text", "")
-
-                for part in parts
-
-                if part.get("text")
-
-            ).strip()
+            answer = (response.text or "").strip()
 
             if not answer:
-
-                finish_reason = candidate.get(
-                    "finishReason",
-                    "Unknown"
-                )
-
-                raise RuntimeError(
-                    "Gemini returned an empty response. "
-                    f"Finish reason: {finish_reason}"
-                )
+                raise RuntimeError("Gemini returned an empty response.")
 
             return clean_summary_output(answer)
 
-        except requests.exceptions.Timeout as error:
+        except Exception as error:
+            error_str = str(error).lower()
 
-            if attempt < GEMINI_RETRIES:
-
+            # Retry on rate-limit / transient errors
+            if attempt < GEMINI_RETRIES and (
+                "429" in error_str
+                or "rate" in error_str
+                or "quota" in error_str
+                or "timeout" in error_str
+                or "deadline" in error_str
+                or "503" in error_str
+                or "500" in error_str
+            ):
                 wait_seconds = 2 ** attempt
-
                 print(
-                    f"Gemini timed out. "
+                    f"Gemini temporary error. "
                     f"Retrying in {wait_seconds} seconds..."
                 )
-
                 time.sleep(wait_seconds)
                 continue
 
-            raise RuntimeError(
-                "Gemini request timed out."
-            ) from error
+            raise RuntimeError(f"Gemini API error: {error}") from error
 
-    raise RuntimeError(
-        "Gemini failed after multiple attempts."
-    )
+    raise RuntimeError("Gemini failed after multiple attempts.")
 
 
 # ==================================================
-# CHUNK SUMMARISATION
+# CHUNK SUMMARISATION (preserved logic)
 # ==================================================
 
 def summarise_chunk(
@@ -570,7 +313,6 @@ def summarise_chunk(
     total_chunks,
     provider_name
 ):
-
     print(
         f"{provider_name}: "
         f"Processing section {chunk_number}/{total_chunks}"
@@ -626,7 +368,6 @@ Create the study notes now.
     summary = ask_function(prompt)
 
     if not summary.strip():
-
         raise RuntimeError(
             f"{provider_name} returned an empty chunk summary."
         )
@@ -635,7 +376,7 @@ Create the study notes now.
 
 
 # ==================================================
-# FINAL SUMMARY COMBINATION
+# FINAL SUMMARY COMBINATION (preserved logic)
 # ==================================================
 
 def create_final_summary(
@@ -643,7 +384,6 @@ def create_final_summary(
     ask_function,
     provider_name
 ):
-
     combined_summaries = "\n\n".join(summaries)
 
     final_prompt = f"""
@@ -739,25 +479,14 @@ SECTION SUMMARIES:
 Now produce the final study notes.
 """
 
-    if provider_name == "Gemini":
-
-        output_limit = GEMINI_FINAL_OUTPUT
-
-    else:
-
-        output_limit = OLLAMA_FINAL_OUTPUT
-
-    print(
-        f"{provider_name}: Creating final study notes..."
-    )
+    print(f"{provider_name}: Creating final study notes...")
 
     final_summary = ask_function(
         final_prompt,
-        max_output=output_limit
+        max_output=GEMINI_FINAL_OUTPUT
     )
 
     if not final_summary.strip():
-
         raise RuntimeError(
             f"{provider_name} returned an empty final summary."
         )
@@ -774,16 +503,10 @@ def summarise_document_with_model(
     ask_function,
     provider_name
 ):
-
-    chunks = split_document_into_chunks(
-        document_text
-    )
+    chunks = split_document_into_chunks(document_text)
 
     if not chunks:
-
-        raise RuntimeError(
-            "No readable document content was found."
-        )
+        raise RuntimeError("No readable document content was found.")
 
     print(
         f"\n{provider_name} processing "
@@ -793,179 +516,60 @@ def summarise_document_with_model(
     summaries = []
 
     for index, chunk in enumerate(chunks):
-
         summary = summarise_chunk(
-
             chunk=chunk,
-
             ask_function=ask_function,
-
             chunk_number=index + 1,
-
             total_chunks=len(chunks),
-
             provider_name=provider_name
-
         )
-
         summaries.append(summary)
 
-    print(
-        f"{provider_name}: "
-        "Combining section summaries..."
-    )
+    print(f"{provider_name}: Combining section summaries...")
 
     final_summary = create_final_summary(
-
         summaries=summaries,
-
         ask_function=ask_function,
-
         provider_name=provider_name
-
     )
 
     return final_summary
 
 
 # ==================================================
-# GEMINI SUMMARISATION
-# ==================================================
-
-def summarise_with_gemini(document_text):
-
-    return summarise_document_with_model(
-
-        document_text=document_text,
-
-        ask_function=ask_gemini,
-
-        provider_name="Gemini"
-
-    )
-
-
-# ==================================================
-# OLLAMA SUMMARISATION
-# ==================================================
-
-def summarise_with_ollama(document_text):
-
-    return summarise_document_with_model(
-
-        document_text=document_text,
-
-        ask_function=ask_ollama,
-
-        provider_name="Ollama"
-
-    )
-
-
-# ==================================================
 # MAIN FUNCTION CALLED BY main.py
 # ==================================================
 
-def summarise_document(
-    document_text,
-    page_count
-):
-
+def summarise_document(document_text, page_count):
     if not document_text or not document_text.strip():
-
         return (
             "No readable text was found "
             "in the uploaded document."
         )
 
-    if (
-        not isinstance(page_count, int)
-        or page_count < 1
-    ):
-
-        raise ValueError(
-            "A valid document page count is required."
-        )
+    if not isinstance(page_count, int) or page_count < 1:
+        raise ValueError("A valid document page count is required.")
 
     print("\n========== LUCID SUMMARISATION ==========")
-
     print(f"Total pages: {page_count}")
-
     print(f"Total characters: {len(document_text)}")
-
     print(f"Gemini model: {GEMINI_MODEL}")
-
-    print(f"Ollama model: {OLLAMA_MODEL}")
-
-    print(
-        f"Gemini API key detected: "
-        f"{'Yes' if GEMINI_API_KEY else 'No'}"
-    )
-
+    print(f"Gemini API key detected: {'Yes' if GEMINI_API_KEY else 'No'}")
     print("=========================================")
 
-    # --------------------------------------------------
-    # TRY GEMINI FIRST
-    # --------------------------------------------------
-
-    if GEMINI_API_KEY:
-
-        try:
-
-            print("\nStarting Gemini summarisation...")
-
-            result = summarise_with_gemini(
-                document_text
-            )
-
-            print(
-                "\nGemini summarisation completed successfully."
-            )
-
-            return result
-
-        except Exception as gemini_error:
-
-            print(
-                f"\nGemini failed: {gemini_error}"
-            )
-
-            print(
-                "Switching to Ollama..."
-            )
-
-    else:
-
-        print(
-            "\nGemini API key not found. "
-            "Using Ollama directly."
-        )
-
-    # --------------------------------------------------
-    # OLLAMA FALLBACK
-    # --------------------------------------------------
-
     try:
-
-        print("\nStarting Ollama summarisation...")
-
-        result = summarise_with_ollama(
-            document_text
+        print("\nStarting Gemini summarisation...")
+        result = summarise_document_with_model(
+            document_text=document_text,
+            ask_function=ask_gemini,
+            provider_name="Gemini"
         )
-
-        print(
-            "\nOllama summarisation completed successfully."
-        )
-
+        print("\nGemini summarisation completed successfully.")
         return result
 
-    except Exception as ollama_error:
-
-        print(
-            f"\nOllama failed: {ollama_error}"
-        )
-
+    except Exception as error:
+        print(f"\nGemini failed: {error}")
         return (
             "Document summarisation failed.\n\n"
-            f"Ollama error: {ollama_error}"
+            f"Gemini error: {error}"
         )

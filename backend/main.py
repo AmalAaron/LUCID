@@ -49,7 +49,7 @@ for folder in (DATA_FOLDER, USERS_FOLDER, GUESTS_FOLDER):
 
 ALLOWED_EXTENSIONS = {".pdf", ".docx"}
 
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 PBKDF2_ITERATIONS = 310_000
 
@@ -635,7 +635,7 @@ def health():
     return jsonify({
         "success": True,
         "status": "LUCID backend is running",
-        "model": OLLAMA_MODEL
+        "model": GEMINI_MODEL
     })
 
 
@@ -1129,15 +1129,17 @@ if __name__ == "__main__":
     print("\n================================")
     print("          LUCID BACKEND")
     print("================================")
-    print(f"Model: {OLLAMA_MODEL}")
+    print(f"Model: {GEMINI_MODEL}")
     print("Backend: http://127.0.0.1:5000")
     print("Health: http://127.0.0.1:5000/health")
     print("================================\n")
 
-    app.run(
-        host="127.0.0.1",
-        port=5000,
-        debug=False,
-        use_reloader=False,
-        threaded=True
-    )
+    if __name__ == "__main__":
+       port = int(os.environ.get("PORT", 5000))
+
+       app.run(
+           host="0.0.0.0",
+           port=port,
+           debug=False,
+           threaded=True
+       )

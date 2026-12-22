@@ -1,10 +1,10 @@
-
 import os
-import requests
+from google import genai
+from google.genai import types
 
-OLLAMA_URL = "http://localhost:11434/api/chat"
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
-MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
 SYSTEM_PROMPT = """
 You are LUCID, an intelligent and friendly AI chatbot
 with document understanding capabilities.
@@ -53,68 +53,28 @@ Your goal is to be a helpful conversational assistant
 that understands and discusses uploaded documents.
 """
 
+
+def _get_client():
+    if not GEMINI_API_KEY:
+        raise RuntimeError(
+            "GEMINI_API_KEY environment variable is not set. "
+            "Please configure it on your deployment platform."
+        )
+    return genai.Client(api_key=GEMINI_API_KEY)
+
+
 def analyse_question(document_text, user_prompt, chat_history=None):
+    """
+    Answer a user question about the uploaded document(s).
+    Signature is preserved for compatibility with main.py.
+    """
 
-    system_prompt = """
-You are LUCID, an intelligent and friendly AI chatbot
-with document understanding capabilities.
+    client = _get_client()
 
-Your behaviour should be similar to a helpful AI assistant.
+    # Build conversation history for the model
+    contents = []
 
-CONVERSATION RULES:
-
-1. Communicate naturally like a chatbot.
-2. Understand greetings, casual conversation and normal questions.
-3. Do not behave like a document search engine only.
-4. Answer follow-up questions using the previous conversation.
-5. Understand references such as "it", "that topic",
-   "explain more" and "give another example".
-6. Give clear, beginner-friendly explanations when needed.
-7. Avoid unnecessarily long answers.
-8. Use headings, numbered lists and examples when useful.
-9. Do not repeat the user's question unnecessarily.
-
-DOCUMENT INTELLIGENCE:
-
-1. Use the uploaded document as the primary source
-   whenever the question is related to it.
-2. Identify the relevant topic or subtopic if available.
-3. When a relevant topic is identifiable, begin the answer with:
-
-   Topic: [Relevant topic name]
-
-4. If a subtopic is identifiable, include it when useful.
-5. Explain the answer using the document's information.
-6. Preserve important definitions, technical terms and examples.
-7. Never invent information or pretend something exists
-   in the uploaded document when it does not.
-8. If the document does not contain the requested information,
-   clearly say that it is unavailable in the document.
-9. You may still answer general knowledge questions,
-   but distinguish general knowledge from document content.
-
-CHATBOT BEHAVIOUR:
-
-- For greetings, respond naturally.
-- For general conversation, behave like a normal chatbot.
-- For document questions, give document-based answers.
-- For follow-up questions, use previous conversation context.
-- If the user asks for a simpler explanation, simplify it.
-- If the user asks for examples, provide relevant examples.
-- If the user asks for a comparison, organise the answer clearly.
-
-Your goal is to be a helpful conversational assistant
-that understands and discusses uploaded documents.
-"""
-
-    messages = [
-        {
-            "role": "system",
-            "content": system_prompt
-        }
-    ]
-
-    # Add previous conversation messages
+    # Optional previous turns
     if chat_history:
         for message in chat_history:
             if (
@@ -122,12 +82,15 @@ that understands and discusses uploaded documents.
                 and message.get("role") in ("user", "assistant")
                 and isinstance(message.get("content"), str)
             ):
-                messages.append({
-                    "role": message["role"],
-                    "content": message["content"]
-                })
+                role = "user" if message["role"] == "user" else "model"
+                contents.append(
+                    types.Content(
+                        role=role,
+                        parts=[types.Part.from_text(text=message["content"])]
+                    )
+                )
 
-    # Add the current document and question
+    # Current turn – include the document context
     current_message = f"""
 UPLOADED DOCUMENT:
 
@@ -147,49 +110,47 @@ relevant topic when possible and answer using the document.
 If it is normal conversation, respond conversationally.
 """
 
-    messages.append({
-        "role": "user",
-        "content": current_message
-    })
+    contents.append(
+        types.Content(
+            role="user",
+            parts=[types.Part.from_text(text=current_message)]
+        )
+    )
 
     try:
-
-        response = requests.post(
-            OLLAMA_URL,
-            json={
-                "model": MODEL,
-                "messages": messages,
-                "stream": False,
-                "options": {
-                    "temperature": 0.3,
-                    "num_ctx": 8192
-                }
-            },
-            timeout=300
+        response = client.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=contents,
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_PROMPT,
+                temperature=0.3,
+                max_output_tokens=4096,
+            ),
         )
 
-        response.raise_for_status()
-
-        data = response.json()
-
-        answer = data.get("message", {}).get("content", "").strip()
+        answer = (response.text or "").strip()
 
         if not answer:
             return "I couldn't generate a response. Please try again."
 
         return answer
 
-    except requests.exceptions.ConnectionError:
+    except Exception as e:
+        error_msg = str(e).lower()
 
-        return (
-            "Cannot connect to Ollama. "
-            "Please check whether Ollama is running."
-        )
+        if "api key" in error_msg or "authentication" in error_msg or "401" in error_msg:
+            return (
+                "Gemini API authentication failed. "
+                "Please check that GEMINI_API_KEY is set correctly."
+            )
 
-    except requests.exceptions.Timeout:
+        if "429" in error_msg or "rate" in error_msg or "quota" in error_msg:
+            return (
+                "Gemini API rate limit reached. "
+                "Please wait a moment and try again."
+            )
 
-        return "AI response timed out. Please try again."
+        if "timeout" in error_msg or "deadline" in error_msg:
+            return "AI response timed out. Please try again."
 
-    except requests.exceptions.RequestException as e:
-
-        return f"Ollama API error: {str(e)}"
+        return f"Gemini API error: {str(e)}"
