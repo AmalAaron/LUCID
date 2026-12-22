@@ -1,0 +1,1087 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LUCID - Settings</title>
+<link rel="icon" href="logo.png">
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+:root {
+  --background:#F5F5DC;
+  --surface:#778B73;
+  --primary:#364B3E;
+  --text:#364B3E;
+  --muted:#536750;
+  --border:#364B3E;
+  --input-bg:#F5F5DC;
+  --hover:#647A60;
+}
+
+[data-theme="dark"] {
+  --background:#171717;
+  --surface:#242424;
+  --primary:#C6A15B;
+  --text:#F5F5DC;
+  --muted:#B5AD98;
+  --border:#C6A15B;
+  --input-bg:#202020;
+  --hover:#A98543;
+}
+
+* { box-sizing:border-box; }
+
+body {
+  background:var(--background);
+  color:var(--text);
+  transition:background .25s,color .25s;
+}
+
+.main-card,.sidebar-panel {
+  background:var(--surface);
+  border:1px solid var(--border);
+}
+
+.content-card {
+  background:var(--input-bg);
+  border:1px solid var(--border);
+}
+
+.text-main { color:var(--text); }
+.text-muted { color:var(--muted); }
+
+.profile-btn {
+  background:var(--surface);
+  color:var(--primary);
+  border:1px solid var(--border);
+  transition:.2s;
+}
+
+.profile-btn:hover { background:var(--hover); }
+
+#profile-menu {
+  background:var(--background);
+  color:var(--text);
+  border:0;
+  box-shadow:0 10px 25px rgba(0,0,0,.22);
+}
+
+.menu-item {
+  color:var(--text);
+  transition:background .2s;
+}
+
+.menu-item:hover { background:var(--hover); }
+
+.sidebar-toggle {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  min-width:105px;
+  min-height:40px;
+  padding:8px 13px;
+  background:var(--primary);
+  color:var(--background);
+  border:2px solid var(--primary);
+  border-radius:9px;
+  font-size:13px;
+  font-weight:600;
+  cursor:pointer;
+}
+
+.sidebar-panel {
+  position:fixed;
+  top:112px;
+  left:16px;
+  bottom:20px;
+  width:290px;
+  z-index:100;
+  border-radius:16px;
+  box-shadow:0 10px 30px rgba(0,0,0,.2);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  transform:translateX(calc(-100% - 25px));
+  transition:transform .25s;
+}
+
+.sidebar-panel.open { transform:translateX(0); }
+
+.sidebar-session {
+  width:100%;
+  text-align:left;
+  color:var(--text);
+  padding:11px;
+  border-radius:9px;
+  font-size:13px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.sidebar-session:hover { background:var(--hover); }
+
+.sidebar-document {
+  color:var(--text);
+  background:var(--input-bg);
+  border:1px solid var(--border);
+  border-radius:9px;
+  padding:9px;
+  font-size:12px;
+  overflow-wrap:anywhere;
+}
+
+.sidebar-empty { color:var(--muted); }
+
+.primary-btn {
+  background:var(--primary);
+  color:var(--background);
+  transition:.2s;
+}
+
+.primary-btn:hover { opacity:.85; }
+
+.outline-btn {
+  border:1px solid var(--border);
+  color:var(--text);
+  transition:.2s;
+}
+
+.outline-btn:hover { background:var(--hover); }
+
+.danger-btn {
+  border:1px solid #dc6868;
+  color:#dc6868;
+}
+
+.danger-btn:hover { background:rgba(220,104,104,.12); }
+
+.setting-section { scroll-margin-top:25px; }
+
+.setting-nav {
+  width:100%;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:12px 14px;
+  border-radius:9px;
+  font-size:13px;
+  text-align:left;
+  transition:.2s;
+}
+
+.setting-nav:hover { background:var(--hover); }
+
+.setting-nav.active {
+  background:var(--primary);
+  color:var(--background);
+}
+
+.setting-row {
+  padding:18px 0;
+  border-bottom:1px solid var(--border);
+}
+
+.setting-row:last-child { border-bottom:0; }
+
+.setting-input {
+  width:100%;
+  padding:11px 13px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:var(--input-bg);
+  color:var(--text);
+  outline:none;
+}
+
+.setting-input:focus {
+  outline:2px solid var(--primary);
+  outline-offset:2px;
+}
+
+.setting-input option {
+  background:var(--input-bg);
+  color:var(--text);
+}
+
+.toggle {
+  position:relative;
+  width:44px;
+  height:24px;
+  border-radius:30px;
+  background:var(--muted);
+  cursor:pointer;
+  flex-shrink:0;
+  transition:.2s;
+}
+
+.toggle::after {
+  content:"";
+  position:absolute;
+  width:18px;
+  height:18px;
+  top:3px;
+  left:3px;
+  background:white;
+  border-radius:50%;
+  transition:.2s;
+}
+
+.toggle.active { background:var(--primary); }
+.toggle.active::after { left:23px; }
+
+.theme-option {
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:13px;
+  text-align:left;
+  transition:.2s;
+}
+
+.theme-option.selected {
+  background:var(--surface);
+  outline:2px solid var(--primary);
+}
+
+.theme-preview {
+  height:65px;
+  border-radius:8px;
+  margin-bottom:12px;
+}
+
+.status-dot {
+  display:inline-block;
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#6caa72;
+}
+
+@media(max-width:760px) {
+  .settings-sidebar { display:none; }
+  .settings-main { width:100%; }
+  .sidebar-panel {
+    width:min(290px,calc(100vw - 32px));
+  }
+}
+</style>
+</head>
+
+<body data-theme="light" class="min-h-screen flex flex-col">
+
+<!-- HEADER -->
+<header class="flex items-center justify-between px-6 py-4">
+  <div>
+    <a href="index.html">
+      <h1 class="text-2xl font-bold" style="color:var(--primary)">LUCID</h1>
+    </a>
+
+    <a href="index.html" class="sidebar-toggle mt-3">
+      ← <span>Back to LUCID</span>
+    </a>
+  </div>
+
+  <!-- PROFILE DROPDOWN -->
+  <div class="relative">
+    <button id="profile-btn"
+      class="profile-btn w-10 h-10 rounded-full flex items-center justify-center"
+      type="button" aria-label="Profile">
+
+      <svg width="21" height="21" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="8" r="4"/>
+        <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
+      </svg>
+    </button>
+
+    <div id="profile-menu"
+      class="hidden absolute right-0 mt-3 w-56 rounded-xl p-2 z-50">
+
+      <div class="px-3 py-2 border-b mb-2"
+        style="border-color:var(--border)">
+        <p class="text-xs text-muted">Currently using</p>
+        <p id="account-status" class="text-sm font-semibold mt-1">
+          Checking account...
+        </p>
+      </div>
+
+      <a href="index.html" class="menu-item block px-3 py-3 rounded-lg text-sm">Home</a>
+      <a href="profile.html" class="menu-item block px-3 py-3 rounded-lg text-sm">Profile</a>
+      <a href="settings.html" class="menu-item block px-3 py-3 rounded-lg text-sm">Settings</a>
+
+      <button id="account-logout"
+        class="menu-item w-full text-left px-3 py-3 rounded-lg text-sm">
+        Sign out
+      </button>
+
+      <hr class="my-2" style="border-color:var(--border)">
+
+      <button id="theme-toggle"
+        class="menu-item w-full text-left px-3 py-3 rounded-lg text-sm">
+        <span id="theme-label">Dark Mode</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- HISTORY SIDEBAR -->
+<aside id="sidebar-panel" class="sidebar-panel">
+  <div class="p-4 border-b" style="border-color:var(--border)">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-semibold text-sm">Your History</h2>
+      <button id="sidebar-close" type="button">×</button>
+    </div>
+
+    <a href="index.html"
+      class="primary-btn block text-center rounded-lg py-2.5 text-sm">
+      + Open LUCID
+    </a>
+  </div>
+
+  <div class="flex-1 overflow-y-auto p-3">
+    <p class="text-xs font-semibold text-muted mb-2">RECENT CHATS</p>
+
+    <div id="history-list" class="space-y-1">
+      <p class="sidebar-empty text-xs p-2">Loading history...</p>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="flex-1 max-w-7xl w-full mx-auto px-5 md:px-8 py-8">
+
+  <div class="mb-8">
+    <p class="text-sm text-muted mb-2">Workspace / Settings</p>
+    <h2 class="text-3xl font-bold">Settings</h2>
+    <p class="text-sm text-muted mt-2">
+      Manage your LUCID workspace and personalise your experience.
+    </p>
+  </div>
+
+  <div class="flex gap-8">
+
+    <!-- SETTINGS SIDEBAR -->
+    <aside class="settings-sidebar w-56 flex-shrink-0">
+      <p class="text-xs font-semibold text-muted uppercase tracking-widest mb-4">
+        Preferences
+      </p>
+
+      <nav class="space-y-2">
+        <button class="setting-nav active" data-target="appearance">
+          ◐ <span>Appearance</span>
+        </button>
+
+        <button class="setting-nav" data-target="documents">
+          ▤ <span>Documents</span>
+        </button>
+
+        <button class="setting-nav" data-target="chat">
+          ☷ <span>Chat Preferences</span>
+        </button>
+
+        <button class="setting-nav" data-target="privacy">
+          ♙ <span>Privacy & Data</span>
+        </button>
+      </nav>
+
+      <div class="mt-10 p-4 rounded-xl" style="background:var(--surface)">
+        <p class="font-semibold text-sm">LUCID</p>
+        <p class="text-xs mt-2 leading-relaxed">
+          Many Documents. One Intelligence.
+        </p>
+        <p class="text-xs mt-3 opacity-75">Application Settings</p>
+      </div>
+    </aside>
+
+    <!-- SETTINGS CONTENT -->
+    <div class="settings-main flex-1 min-w-0">
+
+      <!-- APPEARANCE -->
+      <section id="appearance" class="setting-section mb-10">
+        <div class="mb-5">
+          <h3 class="text-xl font-bold">Appearance</h3>
+          <p class="text-sm text-muted mt-1">
+            Customise the appearance of your workspace.
+          </p>
+        </div>
+
+        <div class="content-card rounded-2xl p-6">
+          <h4 class="font-semibold text-sm mb-4">Choose Theme</h4>
+
+          <div class="grid grid-cols-2 gap-4">
+            <button class="theme-option selected" data-theme-choice="light">
+              <div class="theme-preview"
+                style="background:#F5F5DC;border:1px solid #364B3E">
+                <div class="flex gap-1 p-2">
+                  <div class="w-1/3 h-2 rounded" style="background:#778B73"></div>
+                  <div class="w-1/3 h-2 rounded" style="background:#364B3E"></div>
+                </div>
+              </div>
+              <p class="font-semibold text-sm">Light</p>
+              <p class="text-xs text-muted mt-1">Natural appearance</p>
+            </button>
+
+            <button class="theme-option" data-theme-choice="dark">
+              <div class="theme-preview"
+                style="background:#171717;border:1px solid #C6A15B">
+                <div class="flex gap-1 p-2">
+                  <div class="w-1/3 h-2 rounded" style="background:#242424"></div>
+                  <div class="w-1/3 h-2 rounded" style="background:#C6A15B"></div>
+                </div>
+              </div>
+              <p class="font-semibold text-sm">Dark</p>
+              <p class="text-xs text-muted mt-1">Dark appearance</p>
+            </button>
+          </div>
+
+          <div class="setting-row mt-5">
+            <div class="flex items-center justify-between gap-4">
+              <div>
+                <p class="font-semibold text-sm">Remember Theme</p>
+                <p class="text-xs text-muted mt-1">
+                  Save your theme preference across pages.
+                </p>
+              </div>
+
+              <button class="toggle active"
+                data-setting="rememberTheme"
+                aria-label="Remember theme">
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DOCUMENTS -->
+      <section id="documents" class="setting-section mb-10">
+        <div class="mb-5">
+          <h3 class="text-xl font-bold">Document Preferences</h3>
+          <p class="text-sm text-muted mt-1">
+            Set your preferred document summary format.
+          </p>
+        </div>
+
+        <div class="content-card rounded-2xl p-6">
+          <div class="setting-row">
+            <label class="text-sm font-semibold block mb-2">
+              Default Summary Length
+            </label>
+            <p class="text-xs text-muted mb-3">
+              Choose how detailed your summaries should be.
+            </p>
+            <select class="setting-input" data-setting="summaryLength">
+              <option value="short">Short</option>
+              <option value="medium">Medium</option>
+              <option value="detailed">Detailed</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <label class="text-sm font-semibold block mb-2">
+              Summary Format
+            </label>
+            <select class="setting-input" data-setting="summaryStyle">
+              <option value="paragraph">Paragraph</option>
+              <option value="bullet">Bullet Points</option>
+              <option value="structured">Headings and Sections</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div class="flex justify-between items-center gap-4">
+              <div>
+                <p class="text-sm font-semibold">Key Points</p>
+                <p class="text-xs text-muted mt-1">
+                  Prefer important information in summaries.
+                </p>
+              </div>
+              <button class="toggle active"
+                data-setting="keyPoints" aria-label="Key points">
+              </button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="flex justify-between items-center gap-4">
+              <div>
+                <p class="text-sm font-semibold">Action Items</p>
+                <p class="text-xs text-muted mt-1">
+                  Prefer identifying tasks and action items.
+                </p>
+              </div>
+              <button class="toggle active"
+                data-setting="actionItems" aria-label="Action items">
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHAT -->
+      <section id="chat" class="setting-section mb-10">
+        <div class="mb-5">
+          <h3 class="text-xl font-bold">Chat Preferences</h3>
+          <p class="text-sm text-muted mt-1">
+            Manage your conversation preferences.
+          </p>
+        </div>
+
+        <div class="content-card rounded-2xl p-6">
+          <div class="setting-row">
+            <div class="flex justify-between items-center gap-4">
+              <div>
+                <p class="text-sm font-semibold">Save Chat History</p>
+                <p class="text-xs text-muted mt-1">
+                  Keep your conversations in your account.
+                </p>
+              </div>
+
+              <button class="toggle active"
+                data-setting="saveHistory"
+                aria-label="Save chat history">
+              </button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <label class="text-sm font-semibold block mb-2">
+              Default Response Format
+            </label>
+
+            <select class="setting-input" data-setting="chatResponse">
+              <option value="normal">Normal</option>
+              <option value="simple">Simple Explanation</option>
+              <option value="stepwise">Step-by-Step</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- PRIVACY -->
+      <section id="privacy" class="setting-section mb-10">
+        <div class="mb-5">
+          <h3 class="text-xl font-bold">Privacy & Data</h3>
+          <p class="text-sm text-muted mt-1">
+            Manage your LUCID account and locally stored preferences.
+          </p>
+        </div>
+
+        <div class="content-card rounded-2xl p-6">
+          <div class="setting-row">
+            <h4 class="text-sm font-semibold">Current Account</h4>
+            <p id="privacy-account"
+              class="text-sm text-muted mt-2 break-all">
+              Checking...
+            </p>
+          </div>
+
+          <div class="setting-row">
+            <h4 class="text-sm font-semibold">Clear Chat History</h4>
+            <p class="text-xs text-muted mt-1 mb-3">
+              Delete all your saved conversations from LUCID.
+            </p>
+            <button id="clear-history"
+              class="danger-btn rounded-lg px-4 py-2 text-sm">
+              Clear All History
+            </button>
+          </div>
+
+          <div class="setting-row">
+            <h4 class="text-sm font-semibold">Reset Preferences</h4>
+            <p class="text-xs text-muted mt-1 mb-3">
+              Restore your application preferences to their defaults.
+            </p>
+            <button id="reset-settings"
+              class="outline-btn rounded-lg px-4 py-2 text-sm">
+              Reset Settings
+            </button>
+          </div>
+
+          <div class="setting-row">
+            <h4 class="text-sm font-semibold">Sign Out</h4>
+            <p class="text-xs text-muted mt-1 mb-3">
+              Sign out of your current LUCID account.
+            </p>
+            <button id="sign-out"
+              class="danger-btn rounded-lg px-4 py-2 text-sm">
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SAVE STATUS -->
+      <div class="content-card rounded-xl p-4 mb-8">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <p class="font-semibold text-sm">Settings Saved</p>
+            <p id="save-status" class="text-xs text-muted mt-1">
+              Preferences are saved automatically.
+            </p>
+          </div>
+          <span class="text-xs font-semibold" style="color:#6caa72">
+            ● Saved
+          </span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<footer class="py-6 text-center text-xs text-muted">
+  LUCID — Many Documents One Intelligence.
+</footer>
+
+<script>
+// ==================================================
+// CONFIGURATION
+// ==================================================
+
+const API_URL = "http://127.0.0.1:5000";
+
+const $ = id => document.getElementById(id);
+
+let authToken = localStorage.getItem("lucid-auth-token") || "";
+let accountKind = "guest";
+let currentUser = null;
+
+let guestId = sessionStorage.getItem("lucid-guest-id");
+
+if (!guestId) {
+  guestId = crypto.randomUUID();
+  sessionStorage.setItem("lucid-guest-id", guestId);
+}
+
+// ==================================================
+// API
+// ==================================================
+
+function identityHeaders(extra = {}) {
+  const headers = {...extra};
+
+  if (authToken) {
+    headers.Authorization = `Bearer ${authToken}`;
+  } else {
+    headers["X-Guest-ID"] = guestId;
+  }
+
+  return headers;
+}
+
+async function apiRequest(url, options = {}) {
+  const response = await fetch(`${API_URL}${url}`, {
+    ...options,
+    headers:identityHeaders(options.headers || {})
+  });
+
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("Invalid response from backend.");
+  }
+
+  if (!response.ok || data.success === false) {
+    throw new Error(data.error || "Request failed.");
+  }
+
+  return data;
+}
+
+// ==================================================
+// THEME
+// ==================================================
+
+function applyTheme(theme) {
+  document.body.setAttribute("data-theme", theme);
+
+  localStorage.setItem("lucid-theme", theme);
+
+  $("theme-label").textContent =
+    theme === "dark" ? "Light Mode" : "Dark Mode";
+
+  document.querySelectorAll("[data-theme-choice]").forEach(button => {
+    button.classList.toggle(
+      "selected",
+      button.dataset.themeChoice === theme
+    );
+  });
+}
+
+applyTheme(localStorage.getItem("lucid-theme") || "light");
+
+$("theme-toggle").addEventListener("click", () => {
+  const current = document.body.getAttribute("data-theme");
+  applyTheme(current === "dark" ? "light" : "dark");
+});
+
+document.querySelectorAll("[data-theme-choice]").forEach(button => {
+  button.addEventListener("click", () => {
+    applyTheme(button.dataset.themeChoice);
+  });
+});
+
+// ==================================================
+// PROFILE MENU
+// ==================================================
+
+$("profile-btn").addEventListener("click", event => {
+  event.stopPropagation();
+  $("profile-menu").classList.toggle("hidden");
+});
+
+document.addEventListener("click", event => {
+  if (
+    !$("profile-menu").contains(event.target) &&
+    !$("profile-btn").contains(event.target)
+  ) {
+    $("profile-menu").classList.add("hidden");
+  }
+});
+
+// ==================================================
+// SETTINGS DEFAULTS
+// ==================================================
+
+const defaultSettings = {
+  rememberTheme:true,
+  summaryLength:"medium",
+  summaryStyle:"structured",
+  keyPoints:true,
+  actionItems:true,
+  saveHistory:true,
+  chatResponse:"normal"
+};
+
+// ==================================================
+// LOAD SETTINGS
+// ==================================================
+
+function loadSettings() {
+  let saved = {};
+
+  try {
+    saved = JSON.parse(
+      localStorage.getItem("lucid-settings") || "{}"
+    );
+  } catch(error) {
+    console.warn("Invalid settings data:", error);
+  }
+
+  const settings = {
+    ...defaultSettings,
+    ...saved
+  };
+
+  document.querySelectorAll("[data-setting]").forEach(element => {
+    const key = element.dataset.setting;
+    const value = settings[key];
+
+    if (element.classList.contains("toggle")) {
+      element.classList.toggle("active", Boolean(value));
+    } else {
+      element.value = value;
+    }
+  });
+
+  return settings;
+}
+
+let settings = loadSettings();
+
+// ==================================================
+// SAVE SETTINGS
+// ==================================================
+
+function saveSettings() {
+  const updated = {};
+
+  document.querySelectorAll("[data-setting]").forEach(element => {
+    const key = element.dataset.setting;
+
+    if (element.classList.contains("toggle")) {
+      updated[key] = element.classList.contains("active");
+    } else {
+      updated[key] = element.value;
+    }
+  });
+
+  settings = updated;
+
+  localStorage.setItem(
+    "lucid-settings",
+    JSON.stringify(updated)
+  );
+
+  $("save-status").textContent =
+    "Last saved: " + new Date().toLocaleTimeString();
+}
+
+// ==================================================
+// SETTING TOGGLES
+// ==================================================
+
+document.querySelectorAll(".toggle").forEach(button => {
+  button.addEventListener("click", () => {
+    button.classList.toggle("active");
+    saveSettings();
+  });
+});
+
+// ==================================================
+// SETTING SELECTS
+// ==================================================
+
+document.querySelectorAll("select[data-setting]").forEach(select => {
+  select.addEventListener("change", saveSettings);
+});
+
+// ==================================================
+// SETTINGS NAVIGATION
+// ==================================================
+
+document.querySelectorAll(".setting-nav").forEach(button => {
+  button.addEventListener("click", () => {
+    const target = $(button.dataset.target);
+
+    if (!target) return;
+
+    document.querySelectorAll(".setting-nav").forEach(nav => {
+      nav.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    target.scrollIntoView({
+      behavior:"smooth",
+      block:"start"
+    });
+  });
+});
+
+// ==================================================
+// HISTORY SIDEBAR
+// ==================================================
+
+let historyLoaded = false;
+
+$("sidebar-close").addEventListener("click", () => {
+  $("sidebar-panel").classList.remove("open");
+});
+
+async function loadHistory() {
+  try {
+    const data = await apiRequest("/sessions");
+    const list = $("history-list");
+
+    list.innerHTML = "";
+
+    const sessions = data.sessions || [];
+
+    if (!sessions.length) {
+      list.innerHTML =
+        '<p class="sidebar-empty text-xs p-2">No previous chats.</p>';
+      historyLoaded = true;
+      return;
+    }
+
+    sessions.forEach(session => {
+      const link = document.createElement("a");
+
+      link.href = "index.html";
+      link.className = "sidebar-session block";
+      link.textContent = session.title || "New Chat";
+      link.title = "Open LUCID to view this conversation";
+
+      list.appendChild(link);
+    });
+
+    historyLoaded = true;
+
+  } catch(error) {
+    $("history-list").textContent = "Unable to load history.";
+    console.error("History error:", error);
+  }
+}
+
+// ==================================================
+// ACCOUNT INFORMATION
+// ==================================================
+
+async function loadAccount() {
+  if (!authToken) {
+    accountKind = "guest";
+
+    $("account-status").textContent = "Guest Account";
+    $("privacy-account").textContent = "Guest Account";
+
+    return;
+  }
+
+  try {
+    const data = await apiRequest("/auth/me");
+
+    if (data.authenticated && data.user) {
+      currentUser = data.user;
+      accountKind = "user";
+
+      $("account-status").textContent =
+        currentUser.email || "Registered Account";
+
+      $("privacy-account").textContent =
+        currentUser.email || "Registered Account";
+
+      return;
+    }
+
+    throw new Error("Authentication expired.");
+
+  } catch(error) {
+    console.warn("Account validation:", error.message);
+
+    authToken = "";
+    currentUser = null;
+    accountKind = "guest";
+
+    localStorage.removeItem("lucid-auth-token");
+
+    $("account-status").textContent = "Guest Account";
+    $("privacy-account").textContent = "Guest Account";
+  }
+}
+
+// ==================================================
+// RESET SETTINGS
+// ==================================================
+
+$("reset-settings").addEventListener("click", () => {
+  if (!confirm(
+    "Are you sure you want to restore all settings to their defaults?"
+  )) return;
+
+  localStorage.setItem(
+    "lucid-settings",
+    JSON.stringify(defaultSettings)
+  );
+
+  settings = loadSettings();
+
+  applyTheme("light");
+
+  $("save-status").textContent =
+    "Default preferences restored.";
+});
+
+// ==================================================
+// CLEAR CHAT HISTORY
+// ==================================================
+
+$("clear-history").addEventListener("click", async () => {
+  if (accountKind === "guest") {
+    alert(
+      "Guest history is managed separately. Open LUCID to manage your guest session."
+    );
+    return;
+  }
+
+  if (!confirm(
+    "Delete ALL your saved conversations? This action cannot be undone."
+  )) return;
+
+  const button = $("clear-history");
+
+  button.disabled = true;
+  button.textContent = "Deleting...";
+
+  try {
+    const data = await apiRequest("/sessions");
+    const sessions = data.sessions || [];
+
+    for (const session of sessions) {
+      await apiRequest(`/sessions/${session.id}`, {
+        method:"DELETE"
+      });
+    }
+
+    localStorage.removeItem("lucid-session-id");
+
+    $("history-list").innerHTML =
+      '<p class="sidebar-empty text-xs p-2">No previous chats.</p>';
+
+    alert("All conversations have been deleted.");
+
+  } catch(error) {
+    alert("Could not clear history: " + error.message);
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Clear All History";
+  }
+});
+
+// ==================================================
+// SIGN OUT
+// ==================================================
+
+async function signOut() {
+  if (!confirm("Are you sure you want to sign out?")) {
+    return;
+  }
+
+  try {
+    if (accountKind === "guest") {
+      await apiRequest("/guest/cleanup", {
+        method:"POST"
+      });
+    } else if (authToken) {
+      await apiRequest("/auth/logout", {
+        method:"POST"
+      });
+    }
+
+  } catch(error) {
+    alert("Could not sign out: " + error.message);
+    return;
+  }
+
+  authToken = "";
+
+  localStorage.removeItem("lucid-auth-token");
+  localStorage.removeItem("lucid-session-id");
+
+  sessionStorage.removeItem("lucid-guest-id");
+
+  window.location.href = "index.html";
+}
+
+$("sign-out").addEventListener("click", signOut);
+$("account-logout").addEventListener("click", signOut);
+
+// ==================================================
+// INITIALIZATION
+// ==================================================
+
+async function initializeSettings() {
+  await loadAccount();
+
+  if (accountKind === "user") {
+    await loadHistory();
+  } else {
+    $("history-list").innerHTML =
+      '<p class="sidebar-empty text-xs p-2">Sign in to view your account history.</p>';
+  }
+
+  settings = loadSettings();
+}
+
+initializeSettings();
+
+</script>
+
+</body>
+</html>

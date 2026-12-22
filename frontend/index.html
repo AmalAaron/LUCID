@@ -1,0 +1,1269 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LUCID</title>
+  <link rel="icon" href="logo.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --background:#F5F5DC;
+      --surface:#778B73;
+      --primary:#364B3E;
+      --text:#364B3E;
+      --muted:#536750;
+      --border:#364B3E;
+      --input-bg:#F5F5DC;
+      --hover:#647A60;
+    }
+
+    [data-theme="dark"] {
+      --background:#171717;
+      --surface:#242424;
+      --primary:#C6A15B;
+      --text:#F5F5DC;
+      --muted:#B5AD98;
+      --border:#C6A15B;
+      --input-bg:#202020;
+      --hover:#A98543;
+    }
+
+    * { box-sizing:border-box; }
+
+    body {
+      background:var(--background);
+      color:var(--text);
+      transition:background .25s,color .25s;
+    }
+
+    .main-card,.sidebar-panel {
+      background:var(--surface);
+      border:1px solid var(--border);
+    }
+
+    /* PROFILE DROPDOWN - KEEP SEPARATE FROM THEME BORDER */
+    #profile-menu {
+      background:var(--background);
+      color:var(--text);
+      border:0 !important;
+      outline:0 !important;
+      box-shadow:0 10px 25px rgba(0,0,0,.22);
+    }
+
+    #profile-menu:focus,
+    #profile-menu:focus-visible {
+      outline:none !important;
+    }
+
+    .upload-zone {
+      border:1.5px dashed var(--primary);
+      transition:.2s;
+    }
+
+    .upload-zone:hover,.upload-zone.dragging {
+      background:var(--hover);
+    }
+
+    .prompt-bar,.response-box {
+      background:var(--input-bg);
+      border:1px solid var(--border);
+    }
+
+    .prompt-input { color:var(--text); }
+    .prompt-input::placeholder { color:var(--muted); }
+
+    .primary-btn,.sidebar-new-chat {
+      background:var(--primary);
+      color:var(--background);
+    }
+
+    .primary-btn:hover,.sidebar-new-chat:hover { opacity:.85; }
+
+    .text-main { color:var(--text); }
+    .text-muted { color:var(--muted); }
+
+    .menu-item {
+      color:var(--text);
+      transition:background .2s;
+    }
+
+    .menu-item:hover { background:var(--hover); }
+
+    .sidebar-toggle {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:9px;
+      min-width:105px;
+      min-height:40px;
+      padding:8px 13px;
+      background:var(--primary);
+      color:var(--background);
+      border:2px solid var(--primary);
+      border-radius:9px;
+      font-size:13px;
+      font-weight:600;
+      cursor:pointer;
+    }
+    .profile-btn {
+  background: var(--surface);
+  color: var(--primary);
+  border: 1px solid var(--border);
+  transition: .2s ease;
+}
+
+.profile-btn:hover {
+  background: var(--hover);
+}
+
+    .sidebar-toggle svg { width:22px;height:22px; }
+
+    .sidebar-panel {
+      position:fixed;
+      top:112px;
+      left:16px;
+      bottom:20px;
+      width:290px;
+      z-index:100;
+      border-radius:16px;
+      box-shadow:0 10px 30px rgba(0,0,0,.2);
+      display:flex;
+      flex-direction:column;
+      overflow:hidden;
+      transform:translateX(calc(-100% - 25px));
+      transition:transform .25s;
+    }
+
+    .sidebar-panel.open { transform:translateX(0); }
+
+    .sidebar-session {
+      width:100%;
+      text-align:left;
+      color:var(--text);
+      padding:11px;
+      border-radius:9px;
+      font-size:13px;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+
+    .sidebar-session:hover,.sidebar-session.active {
+      background:var(--hover);
+    }
+
+    .sidebar-document {
+      color:var(--text);
+      background:var(--input-bg);
+      border:1px solid var(--border);
+      border-radius:9px;
+      padding:9px;
+      font-size:12px;
+      overflow-wrap:anywhere;
+    }
+
+    .sidebar-delete {
+      color:#dc6868;
+      padding:4px 7px;
+      border-radius:6px;
+      flex-shrink:0;
+    }
+
+    .sidebar-delete:hover { background:rgba(220,104,104,.15); }
+
+    .sidebar-empty { color:var(--muted); }
+
+    .auth-screen {
+      position:fixed;
+      inset:0;
+      z-index:500;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      background:var(--background);
+      color:var(--text);
+    }
+
+    .auth-card {
+      width:100%;
+      max-width:430px;
+      padding:32px;
+      background:var(--surface);
+      border:1px solid var(--border);
+      border-radius:20px;
+      box-shadow:0 18px 55px rgba(0,0,0,.16);
+    }
+
+    .auth-field {
+      width:100%;
+      padding:12px 14px;
+      border-radius:10px;
+      background:var(--input-bg);
+      color:var(--text);
+      border:1px solid var(--border);
+      outline:none;
+    }
+
+    .auth-field:focus { box-shadow:0 0 0 2px var(--primary); }
+    .auth-error { color:#dc6868;min-height:20px;font-size:13px; }
+
+    @media(max-width:640px) {
+      .sidebar-panel { width:min(290px,calc(100vw - 32px)); }
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col" data-theme="light">
+
+  <!-- AUTHENTICATION -->
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="text-center mb-7">
+        <h1 class="text-3xl font-bold" style="color:var(--primary)">LUCID</h1>
+        <p class="text-sm text-muted mt-2">Many Documents. One Intelligence.</p>
+      </div>
+
+      <div class="flex rounded-xl p-1 mb-6" style="background:var(--input-bg)">
+        <button id="auth-signup-tab" type="button"
+          class="flex-1 py-2 rounded-lg text-sm font-semibold primary-btn">
+          Sign up
+        </button>
+        <button id="auth-login-tab" type="button"
+          class="flex-1 py-2 rounded-lg text-sm font-semibold">
+          Log in
+        </button>
+      </div>
+
+      <form id="auth-form" class="space-y-4">
+        <div>
+          <label for="auth-email" class="block text-sm mb-2">Email address</label>
+          <input id="auth-email" class="auth-field" type="email"
+            autocomplete="email" placeholder="you@example.com" required>
+        </div>
+
+        <div>
+          <label for="auth-password" class="block text-sm mb-2">Password</label>
+          <input id="auth-password" class="auth-field" type="password"
+            autocomplete="new-password" minlength="8"
+            placeholder="At least 8 characters" required>
+        </div>
+
+        <p id="auth-error" class="auth-error" role="alert"></p>
+
+        <button id="auth-submit" type="submit"
+          class="primary-btn w-full py-3 rounded-xl font-semibold">
+          Create account
+        </button>
+      </form>
+
+      <div class="flex items-center gap-3 my-5 text-xs text-muted">
+        <span class="flex-1 h-px" style="background:var(--border)"></span>
+        OR
+        <span class="flex-1 h-px" style="background:var(--border)"></span>
+      </div>
+
+      <button id="guest-continue" type="button"
+        class="w-full py-3 rounded-xl text-sm font-semibold"
+        style="border:1px solid var(--border)">
+        Continue as guest
+      </button>
+
+      <p class="text-xs text-muted text-center mt-3">
+        Guest access: one PDF. Sign in for multiple documents.
+      </p>
+    </div>
+  </section>
+
+  <!-- HEADER -->
+  <header class="flex items-center justify-between px-6 py-4">
+    <div>
+      <h1 class="text-2xl font-bold" style="color:var(--primary)">LUCID</h1>
+
+      <button id="sidebar-toggle" class="sidebar-toggle mt-3" type="button">
+        ☰ <span>History</span>
+      </button>
+    </div>
+
+    <div class="relative">
+     <button id="profile-btn"
+  class="profile-btn w-10 h-10 rounded-full flex items-center justify-center"
+  type="button"
+  aria-label="Profile">
+
+  <svg xmlns="http://www.w3.org/2000/svg"
+    width="21" height="21"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    stroke-linejoin="round">
+
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
+  </svg>
+</button>
+
+      <div id="profile-menu"
+        class="hidden absolute right-0 mt-3 w-56 rounded-xl p-2 z-50 shadow-xl">
+
+        <div class="px-3 py-2 border-b mb-2" style="border-color:var(--border)">
+          <p class="text-xs text-muted">Currently using</p>
+          <p id="account-status" class="text-sm font-semibold mt-1">Guest Account</p>
+        </div>
+
+        <a href="profile.html"
+          class="menu-item block px-3 py-3 rounded-lg text-sm">
+          Profile
+        </a>
+
+        <a href="./settings.html"
+          class="menu-item block px-3 py-3 rounded-lg text-sm">
+          Settings
+        </a>
+
+        <button id="account-logout"
+          class="menu-item w-full text-left px-3 py-3 rounded-lg text-sm">
+          Sign out
+        </button>
+
+        <hr class="my-2" style="border-color:var(--border)">
+
+        <button id="theme-toggle"
+          class="menu-item w-full text-left px-3 py-3 rounded-lg text-sm">
+          <span id="theme-label">Dark Mode</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- HISTORY SIDEBAR -->
+  <aside id="sidebar-panel" class="sidebar-panel">
+    <div class="p-4 border-b" style="border-color:var(--border)">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-semibold text-sm">Your History</h2>
+        <button id="sidebar-close" type="button">×</button>
+      </div>
+
+      <button id="new-chat-btn"
+        class="sidebar-new-chat w-full rounded-lg py-2.5 text-sm">
+        + New Chat
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-3">
+      <p class="text-xs font-semibold text-muted mb-2">RECENT CHATS</p>
+      <div id="history-list" class="space-y-1">
+        <p class="sidebar-empty text-xs p-2">Loading history...</p>
+      </div>
+    </div>
+
+    <div class="border-t p-3" style="border-color:var(--border)">
+      <p class="text-xs font-semibold text-muted mb-2">DOCUMENTS IN THIS CHAT</p>
+      <div id="sidebar-documents" class="space-y-2">
+        <p class="sidebar-empty text-xs">No documents uploaded.</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="flex-1 flex items-center justify-center px-4 py-8">
+    <div class="w-full max-w-2xl main-card rounded-2xl p-6 shadow-2xl">
+
+      <div id="upload-zone"
+        class="upload-zone rounded-xl p-8 text-center cursor-pointer mb-5">
+
+        <input id="file-input" type="file" multiple
+          accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          class="hidden">
+
+        <div class="mx-auto w-12 h-12 rounded-full flex items-center justify-center mb-3"
+          style="background:var(--background)">
+          <span class="text-2xl">↑</span>
+        </div>
+
+        <p id="file-name" class="text-sm font-medium">Drop PDF or Word here</p>
+        <p class="text-xs text-muted mt-1">or click to browse</p>
+
+        <div class="mt-4 flex justify-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-xs"
+            style="background:var(--background)">PDF</span>
+          <span class="px-2.5 py-0.5 rounded-full text-xs"
+            style="background:var(--background)">Word</span>
+        </div>
+      </div>
+
+      <div id="pending-file-list" class="space-y-2 mb-4"></div>
+
+      <div class="prompt-bar rounded-xl flex items-end gap-2 p-3 mb-4">
+        <textarea id="prompt-input" rows="2"
+          placeholder="Ask anything about the document..."
+          class="prompt-input flex-1 bg-transparent text-sm resize-none outline-none py-1"></textarea>
+
+        <button id="clear-prompt-btn" type="button"
+          class="px-2 h-9 rounded-lg text-xs"
+          style="color:var(--muted);border:1px solid var(--border)">
+          Clear
+        </button>
+
+        <button id="send-btn"
+          class="primary-btn w-9 h-9 rounded-lg disabled:opacity-40"
+          title="Send">
+          ➤
+        </button>
+      </div>
+
+      <button id="summarise-btn"
+        class="primary-btn w-full py-3 rounded-xl text-sm font-medium disabled:opacity-40">
+        Summarise
+      </button>
+
+      <div id="response-area" class="mt-5 hidden">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs text-muted">Response</span>
+          <button id="stop-btn" type="button"
+            class="hidden text-xs px-3 py-1 rounded-lg"
+            style="color:#dc6868;border:1px solid var(--border)">
+            Stop processing
+          </button>
+        </div>
+
+        <div id="response-text"
+          class="response-box text-sm leading-relaxed rounded-xl p-4 min-h-[80px] whitespace-pre-wrap">
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="py-6 text-center text-xs text-muted">
+    LUCID — Many Documents One Intelligence.
+  </footer>
+
+<script>
+  // ==================================================
+  // ELEMENTS AND STATE
+  // ==================================================
+
+  const API_URL = "http://127.0.0.1:5000";
+
+  const $ = id => document.getElementById(id);
+
+  const uploadZone = $("upload-zone");
+  const fileInput = $("file-input");
+  const fileNameEl = $("file-name");
+  const pendingFileList = $("pending-file-list");
+  const promptInput = $("prompt-input");
+  const responseArea = $("response-area");
+  const responseText = $("response-text");
+  const summariseBtn = $("summarise-btn");
+  const sendBtn = $("send-btn");
+  const stopBtn = $("stop-btn");
+
+  const authScreen = $("auth-screen");
+  const authForm = $("auth-form");
+  const authEmail = $("auth-email");
+  const authPassword = $("auth-password");
+  const authError = $("auth-error");
+  const authSubmit = $("auth-submit");
+
+  const sidebarPanel = $("sidebar-panel");
+  const sidebarToggle = $("sidebar-toggle");
+  const historyList = $("history-list");
+  const sidebarDocuments = $("sidebar-documents");
+
+  let authToken = localStorage.getItem("lucid-auth-token") || "";
+  let currentUser = null;
+  let accountKind = "guest";
+
+  let currentFiles = [];
+  let currentSessionId = null;
+  let currentSessionDocuments = [];
+  let currentProcessId = null;
+  let processing = false;
+  let guestLimitUsed = false;
+
+  let guestId = sessionStorage.getItem("lucid-guest-id");
+
+  if (!guestId) {
+    guestId = crypto.randomUUID();
+    sessionStorage.setItem("lucid-guest-id", guestId);
+  }
+
+  // ==================================================
+  // API
+  // ==================================================
+
+  function identityHeaders(extra = {}) {
+    const headers = {...extra};
+
+    if (authToken) {
+      headers.Authorization = `Bearer ${authToken}`;
+    } else {
+      headers["X-Guest-ID"] = guestId;
+    }
+
+    return headers;
+  }
+
+  async function apiRequest(url, options = {}) {
+    const response = await fetch(`${API_URL}${url}`, {
+      ...options,
+      headers: identityHeaders(options.headers || {})
+    });
+
+    let data;
+
+    try {
+      data = await response.json();
+    } catch {
+      throw new Error("Invalid response from backend.");
+    }
+
+    if (!response.ok || data.success === false) {
+      throw new Error(data.error || "Request failed.");
+    }
+
+    return data;
+  }
+
+  // ==================================================
+  // THEME
+  // ==================================================
+
+  function applyTheme(theme) {
+    document.body.setAttribute("data-theme", theme);
+    localStorage.setItem("lucid-theme", theme);
+    $("theme-label").textContent =
+      theme === "dark" ? "Light Mode" : "Dark Mode";
+  }
+
+  applyTheme(localStorage.getItem("lucid-theme") || "light");
+
+  $("theme-toggle").addEventListener("click", () => {
+    applyTheme(
+      document.body.getAttribute("data-theme") === "light"
+        ? "dark" : "light"
+    );
+  });
+
+  // ==================================================
+  // PROFILE MENU
+  // ==================================================
+
+  $("profile-btn").addEventListener("click", event => {
+    event.stopPropagation();
+    $("profile-menu").classList.toggle("hidden");
+  });
+
+  document.addEventListener("click", event => {
+    if (!$("profile-menu").contains(event.target) &&
+        !$("profile-btn").contains(event.target)) {
+      $("profile-menu").classList.add("hidden");
+    }
+  });
+
+  // ==================================================
+  // AUTHENTICATION
+  // ==================================================
+
+  let authMode = "signup";
+
+  function setAuthMode(mode) {
+    authMode = mode;
+    authError.textContent = "";
+
+    authSubmit.textContent =
+      mode === "signup" ? "Create account" : "Log in";
+
+    authPassword.autocomplete =
+      mode === "signup" ? "new-password" : "current-password";
+
+    authPassword.minLength = mode === "signup" ? 8 : 1;
+
+    $("auth-signup-tab").classList.toggle("primary-btn", mode === "signup");
+    $("auth-login-tab").classList.toggle("primary-btn", mode === "login");
+  }
+
+  $("auth-signup-tab").addEventListener("click", () => setAuthMode("signup"));
+  $("auth-login-tab").addEventListener("click", () => setAuthMode("login"));
+
+  async function enterLUCID(kind, user = null) {
+    accountKind = kind;
+    currentUser = user;
+
+    if (kind === "guest") {
+      authToken = "";
+      localStorage.removeItem("lucid-auth-token");
+
+      try {
+        const status = await apiRequest("/guest/status");
+        guestLimitUsed = status.limit_used;
+      } catch (error) {
+        console.error("Could not load guest status:", error);
+        guestLimitUsed = false;
+      }
+    } else {
+      guestLimitUsed = false;
+    }
+
+    $("account-status").textContent =
+      kind === "guest" ? "Guest Account" : user.email;
+
+    authScreen.classList.add("hidden");
+    authScreen.setAttribute("aria-hidden", "true");
+
+    sidebarToggle.classList.remove("hidden");
+    sidebarPanel.classList.remove("hidden");
+
+    currentFiles = [];
+    fileInput.value = "";
+    currentSessionDocuments = [];
+
+    await initializeLucidHistory();
+  }
+
+  authForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    authError.textContent = "";
+    authSubmit.disabled = true;
+
+    try {
+      const data = await apiRequest(
+        `/auth/${authMode === "signup" ? "register" : "login"}`,
+        {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({
+            email:authEmail.value.trim(),
+            password:authPassword.value
+          })
+        }
+      );
+
+      // Guest data is deliberately NOT deleted here.
+      // Guest and registered histories remain separate.
+      authToken = data.token;
+      currentUser = data.user;
+
+      localStorage.setItem("lucid-auth-token", authToken);
+      localStorage.removeItem("lucid-session-id");
+
+      await enterLUCID("user", currentUser);
+
+      authPassword.value = "";
+    } catch (error) {
+      authError.textContent = error.message;
+    } finally {
+      authSubmit.disabled = false;
+      authSubmit.textContent =
+        authMode === "signup" ? "Create account" : "Log in";
+    }
+  });
+
+  $("guest-continue").addEventListener("click", async () => {
+    authToken = "";
+    currentUser = null;
+    localStorage.removeItem("lucid-auth-token");
+
+    await enterLUCID("guest");
+  });
+
+  async function initializeAuthGate() {
+    if (authToken) {
+      try {
+        const data = await apiRequest("/auth/me");
+
+        if (data.authenticated && data.user) {
+          await enterLUCID("user", data.user);
+          return;
+        }
+      } catch (error) {
+        console.warn("Login expired:", error.message);
+      }
+
+      authToken = "";
+      localStorage.removeItem("lucid-auth-token");
+    }
+
+    authScreen.classList.remove("hidden");
+    authScreen.setAttribute("aria-hidden", "false");
+  }
+
+  // ==================================================
+  // FILE HANDLING
+  // ==================================================
+
+  function renderPendingFiles() {
+    pendingFileList.innerHTML = "";
+
+    currentFiles.forEach((file, index) => {
+      const row = document.createElement("div");
+      row.className =
+        "sidebar-document flex items-center justify-between gap-2";
+
+      const name = document.createElement("span");
+      name.className = "min-w-0 flex-1";
+      name.textContent = file.name;
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "sidebar-delete text-xs";
+      remove.textContent = "Remove";
+
+      remove.addEventListener("click", () => {
+        currentFiles.splice(index, 1);
+        renderPendingFiles();
+      });
+
+      row.append(name, remove);
+      pendingFileList.appendChild(row);
+    });
+
+    if (accountKind === "guest" && guestLimitUsed) {
+      fileNameEl.textContent =
+        "Guest limit used — Sign in to upload another file";
+      uploadZone.classList.add("opacity-60");
+      return;
+    }
+
+    uploadZone.classList.remove("opacity-60");
+
+    fileNameEl.textContent = currentFiles.length
+      ? `${currentFiles.length} file(s) selected`
+      : currentSessionDocuments.length
+        ? `${currentSessionDocuments.length} saved document(s)`
+        : "Drop PDF or Word here";
+  }
+
+  function handleFiles(files) {
+    const selected = Array.from(files);
+
+    let valid = selected.filter(file =>
+      /\.(pdf|docx)$/i.test(file.name)
+    );
+
+    if (valid.length !== selected.length) {
+      alert("Only PDF and DOCX files are supported.");
+    }
+
+    if (accountKind === "guest") {
+      valid = valid.filter(file => /\.pdf$/i.test(file.name));
+
+      if (guestLimitUsed) {
+        alert(
+          "Your guest processing limit has been reached. Please sign in to upload another document."
+        );
+        return;
+      }
+
+      if (valid.length > 1) {
+        alert("Guest access allows one PDF at a time.");
+        return;
+      }
+
+      if (currentFiles.length + valid.length > 1) {
+        alert("Remove the currently selected file before uploading another.");
+        return;
+      }
+    }
+
+    if (!valid.length) return;
+
+    const existing = new Set(
+      currentFiles.map(file =>
+        `${file.name}-${file.size}-${file.lastModified}`
+      )
+    );
+
+    valid.forEach(file => {
+      const key = `${file.name}-${file.size}-${file.lastModified}`;
+
+      if (!existing.has(key)) {
+        currentFiles.push(file);
+        existing.add(key);
+      }
+    });
+
+    renderPendingFiles();
+  }
+
+  uploadZone.addEventListener("click", () => {
+    if (accountKind === "guest" && guestLimitUsed) {
+      alert("Please sign in to upload another document.");
+      return;
+    }
+
+    fileInput.click();
+  });
+
+  fileInput.addEventListener("change", event => {
+    handleFiles(event.target.files);
+    fileInput.value = "";
+  });
+
+  uploadZone.addEventListener("dragover", event => {
+    event.preventDefault();
+    uploadZone.classList.add("dragging");
+  });
+
+  uploadZone.addEventListener("dragleave", () => {
+    uploadZone.classList.remove("dragging");
+  });
+
+  uploadZone.addEventListener("drop", event => {
+    event.preventDefault();
+    uploadZone.classList.remove("dragging");
+    handleFiles(event.dataTransfer.files);
+  });
+
+  // ==================================================
+  // SIDEBAR
+  // ==================================================
+
+  function setSidebarOpen(open) {
+    sidebarPanel.classList.toggle("open", open);
+    sidebarToggle.setAttribute("aria-expanded", String(open));
+  }
+
+  sidebarToggle.addEventListener("click", () => {
+    setSidebarOpen(!sidebarPanel.classList.contains("open"));
+  });
+
+  $("sidebar-close").addEventListener("click", () => setSidebarOpen(false));
+
+  async function loadHistory() {
+    try {
+      const data = await apiRequest("/sessions");
+      historyList.innerHTML = "";
+
+      if (!data.sessions.length) {
+        historyList.innerHTML =
+          '<p class="sidebar-empty text-xs p-2">No previous chats.</p>';
+        return;
+      }
+
+      data.sessions.forEach(session => {
+        const row = document.createElement("div");
+        row.className = "flex items-center gap-1 mb-1";
+
+        const open = document.createElement("button");
+        open.type = "button";
+        open.className =
+          "sidebar-session flex-1 min-w-0 " +
+          (session.id === currentSessionId ? "active" : "");
+
+        open.textContent = session.title || "New Chat";
+
+        open.addEventListener("click", () => selectSession(session.id));
+
+        const rename = document.createElement("button");
+        rename.type = "button";
+        rename.className = "sidebar-delete text-xs";
+        rename.textContent = "Rename";
+
+        rename.addEventListener("click", async () => {
+          const title = prompt(
+            "Enter a new chat name:",
+            session.title || "New Chat"
+          );
+
+          if (title === null) return;
+
+          if (!title.trim()) {
+            alert("Chat name cannot be empty.");
+            return;
+          }
+
+          try {
+            await apiRequest(`/sessions/${session.id}`, {
+              method:"PATCH",
+              headers:{"Content-Type":"application/json"},
+              body:JSON.stringify({title:title.trim()})
+            });
+
+            await loadHistory();
+          } catch (error) {
+            alert(error.message);
+          }
+        });
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "sidebar-delete text-xs";
+        remove.textContent = "Delete";
+
+        remove.addEventListener("click", async () => {
+          if (!confirm(`Delete "${session.title}" and its documents?`)) return;
+
+          try {
+            await apiRequest(`/sessions/${session.id}`, {
+              method:"DELETE"
+            });
+
+            if (session.id === currentSessionId) {
+              currentSessionId = null;
+              currentFiles = [];
+              currentSessionDocuments = [];
+              promptInput.value = "";
+              responseText.textContent = "";
+              responseArea.classList.add("hidden");
+
+              await createNewChat();
+            } else {
+              await loadHistory();
+            }
+          } catch (error) {
+            alert(error.message);
+          }
+        });
+
+        row.append(open, rename, remove);
+        historyList.appendChild(row);
+      });
+    } catch (error) {
+      console.error("History error:", error);
+      historyList.textContent = "Unable to load history.";
+    }
+  }
+
+  async function loadSessionDocuments() {
+    if (!currentSessionId) return;
+
+    try {
+      const data = await apiRequest(`/sessions/${currentSessionId}`);
+
+      currentSessionDocuments = data.session.documents || [];
+
+      renderSidebarDocuments();
+      renderPendingFiles();
+      await loadHistory();
+    } catch (error) {
+      console.error("Session loading failed:", error);
+    }
+  }
+
+  function renderSidebarDocuments() {
+    sidebarDocuments.innerHTML = "";
+
+    if (!currentSessionDocuments.length) {
+      sidebarDocuments.innerHTML =
+        '<p class="sidebar-empty text-xs">No documents uploaded.</p>';
+      return;
+    }
+
+    currentSessionDocuments.forEach(doc => {
+      const row = document.createElement("div");
+      row.className =
+        "sidebar-document flex items-center justify-between gap-2";
+
+      const details = document.createElement("div");
+      details.className = "min-w-0 flex-1";
+
+      const name = document.createElement("p");
+      name.className = "font-medium";
+      name.textContent = doc.name;
+
+      const pages = document.createElement("p");
+      pages.className = "text-muted mt-1";
+      pages.textContent = `${doc.pages} page(s)`;
+
+      details.append(name, pages);
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "sidebar-delete";
+      remove.textContent = "Delete";
+
+      remove.addEventListener("click", () => deleteSessionDocument(doc.id));
+
+      row.append(details, remove);
+      sidebarDocuments.appendChild(row);
+    });
+  }
+
+  async function selectSession(sessionId) {
+    if (processing) {
+      alert("Stop the current process before switching chats.");
+      return;
+    }
+
+    currentSessionId = sessionId;
+    localStorage.setItem("lucid-session-id", sessionId);
+
+    currentFiles = [];
+    fileInput.value = "";
+    promptInput.value = "";
+    responseText.textContent = "";
+    responseArea.classList.add("hidden");
+
+    renderPendingFiles();
+    await loadSessionDocuments();
+
+    setSidebarOpen(false);
+  }
+
+ async function createNewChat() {
+  if (processing) {
+    alert("Stop processing before creating a new chat.");
+    return;
+  }
+
+  currentSessionId = null;
+  localStorage.removeItem("lucid-session-id");
+
+  currentFiles = [];
+  currentSessionDocuments = [];
+
+  fileInput.value = "";
+  promptInput.value = "";
+  responseText.textContent = "";
+  responseArea.classList.add("hidden");
+
+  renderPendingFiles();
+  renderSidebarDocuments();
+
+  await loadHistory();
+  setSidebarOpen(false);
+}
+
+  // ==================================================
+  // INITIALIZE: ALWAYS CREATE A FRESH CHAT
+  // ==================================================
+
+async function initializeLucidHistory() {
+  try {
+    currentSessionId = null;
+    localStorage.removeItem("lucid-session-id");
+
+    currentFiles = [];
+    currentSessionDocuments = [];
+
+    fileInput.value = "";
+    promptInput.value = "";
+    responseText.textContent = "";
+    responseArea.classList.add("hidden");
+
+    renderPendingFiles();
+    renderSidebarDocuments();
+
+    await loadHistory();
+
+  } catch (error) {
+    console.error("LUCID initialization failed:", error);
+    fileNameEl.textContent = "Backend connection unavailable";
+  }
+}
+
+  // ==================================================
+  // DOCUMENT PROCESSING
+  // ==================================================
+
+  async function sendToExtract(action) {
+    if (processing) return;
+
+    if (!currentFiles.length && !currentSessionDocuments.length) {
+      alert("Please upload a document first.");
+      return;
+    }
+
+    if (action === "chat" && !promptInput.value.trim()) {
+      alert("Please enter a question.");
+      promptInput.focus();
+      return;
+    }
+
+    if (accountKind === "guest" &&
+        guestLimitUsed &&
+        currentFiles.length) {
+      alert("Your guest upload limit has been reached. Please sign in.");
+      return;
+    }
+
+   
+
+    const formData = new FormData();
+
+    currentFiles.forEach(file => formData.append("files", file));
+
+    currentProcessId = crypto.randomUUID();
+
+   // A session ID is only sent when this chat already has a saved session.
+// For a new temporary chat, the backend creates one when a document arrives.
+  if (currentSessionId) { 
+    formData.append("session_id", currentSessionId);
+    }
+    formData.append("process_id", currentProcessId);
+    formData.append("action", action);
+    formData.append("prompt", promptInput.value.trim());
+
+    processing = true;
+    summariseBtn.disabled = true;
+    sendBtn.disabled = true;
+
+    const oldButtonText = summariseBtn.textContent;
+
+    summariseBtn.textContent =
+      action === "summarise" ? "Summarising..." : "Processing...";
+
+    stopBtn.classList.remove("hidden");
+    stopBtn.disabled = false;
+
+    responseArea.classList.remove("hidden");
+    responseText.textContent = "LUCID is processing your document(s)...";
+
+    try {
+      const response = await fetch(`${API_URL}/extract`, {
+        method:"POST",
+        headers:identityHeaders(),
+        body:formData
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || data.success === false) {
+        if (data.cancelled) {
+          responseText.textContent = "Process cancelled.";
+          return;
+        }
+
+        throw new Error(data.error || "Processing failed.");
+      }
+
+      responseText.textContent = data.result || "Processing completed.";
+
+// The backend creates a session when the first document is processed.
+if (data.session && data.session.id) {
+  currentSessionId = data.session.id;
+  localStorage.setItem("lucid-session-id", currentSessionId);
+}
+
+      if (accountKind === "guest" && currentFiles.length) {
+        guestLimitUsed = true;
+      }
+
+      if (action === "chat") {
+        promptInput.value = "";
+      }
+
+      currentFiles = [];
+      fileInput.value = "";
+
+      renderPendingFiles();
+      await loadSessionDocuments();
+
+    } catch (error) {
+      console.error("LUCID processing error:", error);
+
+      responseText.textContent =
+        "Unable to process your request.\n\n" + error.message;
+
+    } finally {
+      processing = false;
+      currentProcessId = null;
+
+      summariseBtn.disabled = false;
+      sendBtn.disabled = false;
+      summariseBtn.textContent = oldButtonText || "Summarise";
+
+      stopBtn.classList.add("hidden");
+    }
+  }
+
+  // ==================================================
+  // STOP PROCESSING
+  // ==================================================
+
+  stopBtn.addEventListener("click", async () => {
+    if (!currentProcessId) return;
+
+    stopBtn.disabled = true;
+    stopBtn.textContent = "Stopping...";
+
+    try {
+      await apiRequest(`/cancel/${currentProcessId}`, {
+        method:"POST"
+      });
+
+      responseText.textContent = "Cancellation requested...";
+    } catch (error) {
+      responseText.textContent = "Unable to stop: " + error.message;
+    }
+  });
+
+
+  // ==================================================
+  // BUTTON EVENTS
+  // ==================================================
+
+  $("new-chat-btn").addEventListener("click", createNewChat);
+
+  $("clear-prompt-btn").addEventListener("click", () => {
+    promptInput.value = "";
+    promptInput.focus();
+  });
+
+  summariseBtn.addEventListener("click", () => {
+    sendToExtract("summarise");
+  });
+
+  sendBtn.addEventListener("click", () => {
+    sendToExtract("chat");
+  });
+
+
+  // ==================================================
+  // SIGN OUT
+  // ==================================================
+
+  $("account-logout").addEventListener("click", async () => {
+    const wasGuest = accountKind === "guest";
+
+    try {
+      if (wasGuest) {
+        await apiRequest("/guest/cleanup", {method:"POST"});
+      } else if (authToken) {
+        await apiRequest("/auth/logout", {method:"POST"});
+      }
+    } catch (error) {
+      alert("Could not sign out: " + error.message);
+      return;
+    }
+
+    authToken = "";
+    currentUser = null;
+    accountKind = "guest";
+
+    localStorage.removeItem("lucid-auth-token");
+    localStorage.removeItem("lucid-session-id");
+
+    sessionStorage.removeItem("lucid-guest-id");
+
+    guestId = crypto.randomUUID();
+    sessionStorage.setItem("lucid-guest-id", guestId);
+
+    currentSessionId = null;
+    currentFiles = [];
+    currentSessionDocuments = [];
+    guestLimitUsed = false;
+
+    $("profile-menu").classList.add("hidden");
+
+    authEmail.value = "";
+    authPassword.value = "";
+
+    setAuthMode("signup");
+
+    authScreen.classList.remove("hidden");
+    authScreen.setAttribute("aria-hidden", "false");
+  });
+
+  // START APPLICATION
+  initializeAuthGate();
+</script>
+
+</body>
+</html>

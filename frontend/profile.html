@@ -1,0 +1,521 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LUCID - Profile</title>
+  <link rel="icon" href="logo.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --background:#F5F5DC;
+      --surface:#778B73;
+      --primary:#364B3E;
+      --text:#364B3E;
+      --muted:#536750;
+      --border:#364B3E;
+      --input-bg:#F5F5DC;
+      --hover:#647A60;
+    }
+
+    [data-theme="dark"] {
+      --background:#171717;
+      --surface:#242424;
+      --primary:#C6A15B;
+      --text:#F5F5DC;
+      --muted:#B5AD98;
+      --border:#C6A15B;
+      --input-bg:#202020;
+      --hover:#A98543;
+    }
+
+    * {
+      box-sizing:border-box;
+    }
+
+    body {
+      background:var(--background);
+      color:var(--text);
+      transition:background .25s,color .25s;
+    }
+
+    .surface {
+      background:var(--surface);
+      border:1px solid var(--border);
+    }
+
+    .content-card {
+      background:var(--input-bg);
+      border:1px solid var(--border);
+    }
+
+    .text-muted {
+      color:var(--muted);
+    }
+
+    .text-primary {
+      color:var(--primary);
+    }
+
+    .accent-button {
+      background:var(--primary);
+      color:var(--background);
+      transition:.2s;
+    }
+
+    .accent-button:hover {
+      opacity:.85;
+    }
+
+    .outline-button {
+      color:var(--text);
+      border:1px solid var(--border);
+      transition:.2s;
+    }
+
+    .outline-button:hover {
+      background:var(--hover);
+    }
+
+    .profile-icon {
+      background:var(--surface);
+      color:var(--primary);
+      border:1px solid var(--border);
+    }
+
+    .profile-icon svg {
+      width:34px;
+      height:34px;
+    }
+
+    .status-dot {
+      width:9px;
+      height:9px;
+      border-radius:50%;
+      background:#6caa72;
+      display:inline-block;
+    }
+
+    .danger-button {
+      color:#dc6868;
+      border:1px solid #dc6868;
+    }
+
+    .danger-button:hover {
+      background:rgba(220,104,104,.12);
+    }
+
+    a {
+      text-decoration:none;
+    }
+
+    @media(max-width:640px) {
+      .page-container {
+        padding:20px 14px;
+      }
+    }
+  </style>
+</head>
+
+<body data-theme="light" class="min-h-screen">
+
+  <!-- HEADER -->
+  <header class="flex items-center justify-between px-6 py-5">
+    <a href="index.html">
+      <h1 class="text-2xl font-bold text-primary">LUCID</h1>
+      <p class="text-xs text-muted mt-1">
+        Many Documents. One Intelligence.
+      </p>
+    </a>
+
+    <div class="flex items-center gap-3">
+      <button id="theme-toggle"
+        class="outline-button px-3 py-2 rounded-lg text-sm">
+        Dark Mode
+      </button>
+
+      <a href="index.html"
+        class="outline-button px-4 py-2 rounded-lg text-sm">
+        ← Back
+      </a>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="page-container max-w-4xl mx-auto px-6 py-8">
+
+    <div class="mb-8">
+      <p class="text-sm text-muted mb-2">Account</p>
+      <h2 class="text-3xl font-bold">Your Profile</h2>
+      <p class="text-sm text-muted mt-2">
+        Manage your LUCID account and account information.
+      </p>
+    </div>
+
+    <!-- LOADING -->
+    <div id="loading" class="surface rounded-2xl p-8 text-center">
+      <p class="text-sm">Loading your profile...</p>
+    </div>
+
+    <!-- SIGNED IN PROFILE -->
+    <section id="signed-in-view" class="hidden space-y-6">
+
+      <!-- PROFILE HEADER -->
+      <div class="surface rounded-2xl p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-5">
+
+          <div class="profile-icon w-20 h-20 rounded-full
+            flex items-center justify-center">
+
+            <svg viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="4"/>
+              <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
+            </svg>
+          </div>
+
+          <div class="flex-1 min-w-0">
+            <p class="text-sm text-muted">Welcome back</p>
+
+            <h3 id="profile-email"
+              class="text-xl font-bold mt-1 break-all">
+              Loading...
+            </h3>
+
+            <div class="flex items-center gap-2 mt-3">
+              <span class="status-dot"></span>
+              <span class="text-xs">Signed-in account</span>
+            </div>
+          </div>
+
+          <span class="text-xs px-3 py-2 rounded-lg"
+            style="background:var(--input-bg);border:1px solid var(--border)">
+            Registered User
+          </span>
+        </div>
+      </div>
+
+      <!-- ACCOUNT INFORMATION -->
+      <div class="content-card rounded-2xl p-6">
+        <div class="mb-5">
+          <h3 class="font-semibold text-lg">Account Information</h3>
+          <p class="text-sm text-muted mt-1">
+            Your registered account details.
+          </p>
+        </div>
+
+        <div class="space-y-4">
+
+          <div class="border-b pb-4"
+            style="border-color:var(--border)">
+            <p class="text-xs text-muted mb-2">Email Address</p>
+            <p id="account-email" class="text-sm font-medium break-all">
+              -
+            </p>
+          </div>
+
+          <div class="border-b pb-4"
+            style="border-color:var(--border)">
+            <p class="text-xs text-muted mb-2">Account Type</p>
+            <p class="text-sm font-medium">Registered Account</p>
+          </div>
+
+          <div>
+            <p class="text-xs text-muted mb-2">Account Status</p>
+            <p class="text-sm font-medium flex items-center gap-2">
+              <span class="status-dot"></span>
+              Active
+            </p>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ACCOUNT ACTIONS -->
+      <div class="content-card rounded-2xl p-6">
+        <h3 class="font-semibold text-lg mb-4">Account Actions</h3>
+
+        <div class="space-y-3">
+
+          <a href="settings.html"
+            class="outline-button rounded-xl p-4 flex
+            items-center justify-between">
+            <div>
+              <p class="text-sm font-semibold">Settings</p>
+              <p class="text-xs text-muted mt-1">
+                Manage your application preferences.
+              </p>
+            </div>
+            <span class="text-xl">›</span>
+          </a>
+
+          <button id="sign-out"
+            class="danger-button rounded-xl p-4 w-full
+            flex items-center justify-between text-left">
+            <div>
+              <p class="text-sm font-semibold">Sign Out</p>
+              <p class="text-xs text-muted mt-1">
+                Sign out of your LUCID account.
+              </p>
+            </div>
+            <span class="text-xl">↗</span>
+          </button>
+
+        </div>
+      </div>
+
+    </section>
+
+    <!-- GUEST PROFILE -->
+    <section id="guest-view" class="hidden space-y-6">
+
+      <div class="surface rounded-2xl p-6 sm:p-8">
+
+        <div class="flex items-center gap-5">
+
+          <div class="profile-icon w-20 h-20 rounded-full
+            flex items-center justify-center flex-shrink-0">
+
+            <svg viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="4"/>
+              <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
+            </svg>
+          </div>
+
+          <div>
+            <p class="text-sm text-muted">Welcome to LUCID</p>
+            <h3 class="text-xl font-bold mt-1">Guest Account</h3>
+            <p class="text-xs text-muted mt-2">
+              You are currently using LUCID without an account.
+            </p>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- GUEST INFORMATION -->
+      <div class="content-card rounded-2xl p-6">
+        <h3 class="font-semibold text-lg mb-2">Guest Access</h3>
+
+        <p class="text-sm text-muted leading-relaxed">
+          You can try LUCID as a guest without creating an account.
+          Guest access has limited document processing features.
+        </p>
+
+        <div class="mt-5 rounded-xl p-4"
+          style="background:var(--surface);border:1px solid var(--border)">
+          <p class="font-semibold text-sm">Your guest benefits</p>
+
+          <ul class="text-sm mt-3 space-y-3">
+            <li class="flex gap-2">
+              <span>✓</span>
+              <span>Try LUCID without registering.</span>
+            </li>
+            <li class="flex gap-2">
+              <span>✓</span>
+              <span>Upload and process one PDF.</span>
+            </li>
+            <li class="flex gap-2">
+              <span>✓</span>
+              <span>Ask follow-up questions about your processed document.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- GUEST ACCOUNT OPTIONS -->
+      <div class="content-card rounded-2xl p-6">
+        <h3 class="font-semibold text-lg">Get More with an Account</h3>
+
+        <p class="text-sm text-muted mt-2 mb-5">
+          Create an account or sign in to unlock the full LUCID experience.
+        </p>
+
+        <div class="space-y-3">
+
+          <a href="index.html?auth=signup"
+            class="accent-button rounded-xl p-4 flex
+            items-center justify-between">
+            <div>
+              <p class="text-sm font-semibold">Create Account</p>
+              <p class="text-xs opacity-80 mt-1">
+                Register for full access to LUCID.
+              </p>
+            </div>
+            <span class="text-xl">→</span>
+          </a>
+
+          <a href="index.html?auth=login"
+            class="outline-button rounded-xl p-4 flex
+            items-center justify-between">
+            <div>
+              <p class="text-sm font-semibold">Already have an account?</p>
+              <p class="text-xs text-muted mt-1">
+                Sign in to continue.
+              </p>
+            </div>
+            <span class="text-xl">→</span>
+          </a>
+
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ERROR -->
+    <div id="profile-error"
+      class="hidden content-card rounded-xl p-5 text-sm">
+    </div>
+
+  </main>
+
+  <footer class="py-6 text-center text-xs text-muted">
+    LUCID — Many Documents One Intelligence.
+  </footer>
+
+<script>
+  const API_URL = "http://127.0.0.1:5000";
+
+  const $ = id => document.getElementById(id);
+
+  let authToken = localStorage.getItem("lucid-auth-token") || "";
+
+  // ---------------------------------------
+  // THEME
+  // ---------------------------------------
+
+  function applyTheme(theme) {
+    document.body.setAttribute("data-theme", theme);
+    localStorage.setItem("lucid-theme", theme);
+
+    $("theme-toggle").textContent =
+      theme === "dark" ? "Light Mode" : "Dark Mode";
+  }
+
+  applyTheme(localStorage.getItem("lucid-theme") || "light");
+
+  $("theme-toggle").addEventListener("click", () => {
+    const current =
+      document.body.getAttribute("data-theme");
+
+    applyTheme(current === "dark" ? "light" : "dark");
+  });
+
+  // ---------------------------------------
+  // API REQUEST
+  // ---------------------------------------
+
+  async function apiRequest(url, options = {}) {
+    const headers = {
+      ...(options.headers || {}),
+      Authorization: `Bearer ${authToken}`
+    };
+
+    const response = await fetch(`${API_URL}${url}`, {
+      ...options,
+      headers
+    });
+
+    let data;
+
+    try {
+      data = await response.json();
+    } catch {
+      throw new Error("Invalid response from backend.");
+    }
+
+    if (!response.ok || data.success === false) {
+      throw new Error(data.error || "Request failed.");
+    }
+
+    return data;
+  }
+
+  // ---------------------------------------
+  // SHOW PROFILE
+  // ---------------------------------------
+
+  function showGuestProfile() {
+    $("loading").classList.add("hidden");
+    $("signed-in-view").classList.add("hidden");
+    $("guest-view").classList.remove("hidden");
+  }
+
+  function showSignedInProfile(user) {
+    const email = user.email || "Email unavailable";
+
+    $("profile-email").textContent = email;
+    $("account-email").textContent = email;
+
+    $("loading").classList.add("hidden");
+    $("guest-view").classList.add("hidden");
+    $("signed-in-view").classList.remove("hidden");
+  }
+
+  // ---------------------------------------
+  // LOAD PROFILE
+  // ---------------------------------------
+
+  async function loadProfile() {
+    if (!authToken) {
+      showGuestProfile();
+      return;
+    }
+
+    try {
+      const data = await apiRequest("/auth/me");
+
+      if (data.authenticated && data.user) {
+        showSignedInProfile(data.user);
+      } else {
+        authToken = "";
+        localStorage.removeItem("lucid-auth-token");
+        showGuestProfile();
+      }
+
+    } catch (error) {
+      console.error("Profile loading error:", error);
+
+      authToken = "";
+      localStorage.removeItem("lucid-auth-token");
+
+      showGuestProfile();
+    }
+  }
+
+  // ---------------------------------------
+  // SIGN OUT
+  // ---------------------------------------
+
+  $("sign-out").addEventListener("click", async () => {
+    if (!confirm("Are you sure you want to sign out?")) {
+      return;
+    }
+
+    try {
+      await apiRequest("/auth/logout", {
+        method:"POST"
+      });
+    } catch (error) {
+      console.warn("Backend sign out:", error.message);
+    }
+
+    authToken = "";
+
+    localStorage.removeItem("lucid-auth-token");
+    localStorage.removeItem("lucid-session-id");
+
+    window.location.href = "index.html";
+  });
+
+  // START
+  loadProfile();
+</script>
+
+</body>
+</html>
