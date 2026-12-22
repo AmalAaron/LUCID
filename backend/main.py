@@ -35,14 +35,28 @@ from document_chat_ai import analyse_question
 
 app = Flask(__name__)
 
+
 CORS(
     app,
     resources={
         r"/*": {
-            "origins": ["https://lucid-steel-tau.vercel.app"]
+            "origins": [
+                "https://lucid-steel-tau.vercel.app"
+            ],
+            "allow_headers": [
+                "Content-Type",
+                "Authorization",
+                "X-Guest-ID"
+            ],
+            "methods": [
+                "GET",
+                "POST",
+                "OPTIONS"
+            ]
         }
     }
 )
+
 
 app.config["MAX_CONTENT_LENGTH"] = 30 * 1024 * 1024
 
